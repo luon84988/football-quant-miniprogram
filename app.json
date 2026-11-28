@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#0b0d0e",
+    "navigationBarTitleText": "足球量化模拟实验室",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0b0d0e"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

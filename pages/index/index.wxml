@@ -1,0 +1,298 @@
+<view class="container">
+  <view class="toolbar flex-between">
+    <view class="btn-chip btn-accent" bindtap="openModal" data-type="league">+ 手工联赛</view>
+    <view class="btn-chip btn-accent" bindtap="openModal" data-type="team">+ 手工球队</view>
+    <view class="btn-chip" bindtap="openModal" data-type="csv">导入xG表</view>
+    <view class="btn-chip" bindtap="copyBackupJSON">备份JSON</view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between mb-16">
+      <text class="section-title">对阵设定</text>
+      <view class="flex-row" style="gap: 14rpx;">
+        <picker mode="selector" range="{{leagueNames}}" value="{{leagueIdx}}" bindchange="onLeagueChange">
+          <view class="picker-tag">联赛: {{leagueNames[leagueIdx]}} ▾</view>
+        </picker>
+        <view class="picker-tag" bindtap="swapTeams">⇄ 互换</view>
+      </view>
+    </view>
+
+    <view class="sub-card mb-16">
+      <view class="flex-between mb-10">
+        <text class="text-green bold">主队 (HOME)</text>
+        <picker mode="selector" range="{{teamLabels}}" value="{{homeIdx}}" bindchange="onHomeTeamChange">
+          <view class="team-pick">{{teamLabels[homeIdx]}} ▾</view>
+        </picker>
+      </view>
+      <view class="grid-2">
+        <view class="input-box">
+          <text class="label">主场场均 xG</text>
+          <input type="digit" value="{{hXG}}" data-field="hXG" bindinput="onNumInput" class="num-input text-green mono" />
+        </view>
+        <view class="input-box">
+          <text class="label">主场场均 xGA</text>
+          <input type="digit" value="{{hXGA}}" data-field="hXGA" bindinput="onNumInput" class="num-input text-rose mono" />
+        </view>
+      </view>
+    </view>
+
+    <view class="sub-card mb-16">
+      <view class="flex-between mb-10">
+        <text class="text-sky bold">客队 (AWAY)</text>
+        <picker mode="selector" range="{{teamLabels}}" value="{{awayIdx}}" bindchange="onAwayTeamChange">
+          <view class="team-pick">{{teamLabels[awayIdx]}} ▾</view>
+        </picker>
+      </view>
+      <view class="grid-2">
+        <view class="input-box">
+          <text class="label">客场场均 xG</text>
+          <input type="digit" value="{{aXG}}" data-field="aXG" bindinput="onNumInput" class="num-input text-sky mono" />
+        </view>
+        <view class="input-box">
+          <text class="label">客场场均 xGA</text>
+          <input type="digit" value="{{aXGA}}" data-field="aXGA" bindinput="onNumInput" class="num-input text-rose mono" />
+        </view>
+      </view>
+    </view>
+
+    <view class="grid-2">
+      <view class="input-box">
+        <text class="label">联赛场均基准 (自动带入)</text>
+        <input type="digit" value="{{leagueAvg}}" data-field="leagueAvg" bindinput="onNumInput" class="num-input mono" />
+      </view>
+      <view class="input-box">
+        <text class="label">Dixon-Coles 修正 ρ</text>
+        <input type="text" value="{{rho}}" data-field="rho" bindinput="onNumInput" class="num-input text-amber mono" />
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between mb-16">
+      <text class="section-title">双边期望进球 λ 与公平赔率</text>
+      <text class="text-muted" style="font-size: 22rpx;">泊松 + DC</text>
+    </view>
+
+    <view class="grid-2 mb-16">
+      <view class="sub-card center">
+        <text class="label">{{homeName}}</text>
+        <view class="big-num text-green mono">{{res.lambdaHText}}</view>
+      </view>
+      <view class="sub-card center">
+        <text class="label">{{awayName}}</text>
+        <view class="big-num text-sky mono">{{res.lambdaAText}}</view>
+      </view>
+    </view>
+
+    <view class="grid-3 mb-16">
+      <view class="sub-card center">
+        <text class="label">主胜</text>
+        <view class="mid-num text-green mono">{{res.pHText}}</view>
+        <text class="label mono">SP {{res.fairHText}}</text>
+      </view>
+      <view class="sub-card center">
+        <text class="label">平局</text>
+        <view class="mid-num text-amber mono">{{res.pDText}}</view>
+        <text class="label mono">SP {{res.fairDText}}</text>
+      </view>
+      <view class="sub-card center">
+        <text class="label">客胜</text>
+        <view class="mid-num text-sky mono">{{res.pAText}}</view>
+        <text class="label mono">SP {{res.fairAText}}</text>
+      </view>
+    </view>
+
+    <view class="grid-2">
+      <view class="sub-card flex-between">
+        <text class="text-muted">大 2.5 球</text>
+        <text class="mono">{{res.o25Text}}</text>
+      </view>
+      <view class="sub-card flex-between">
+        <text class="text-muted">双方进球</text>
+        <text class="mono">{{res.bttsText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between mb-16">
+      <text class="section-title">亚盘水位 & 精确凯利仓位</text>
+      <view class="picker-tag" bindtap="toggleOddsMode">
+        {{oddsMode === 'hk' ? '港盘水位' : '欧赔 SP'}} ⇄
+      </view>
+    </view>
+
+    <view class="grid-2 mb-16">
+      <picker mode="selector" range="{{marketLabels}}" value="{{marketIdx}}" bindchange="onMarketChange">
+        <view class="input-box">
+          <text class="label">玩法市场</text>
+          <view class="picker-val">{{marketLabels[marketIdx]}} ▾</view>
+        </view>
+      </picker>
+      <picker mode="selector" range="{{lineLabels}}" value="{{lineIdx}}" bindchange="onLineChange">
+        <view class="input-box">
+          <text class="label">让球 / 大小盘口</text>
+          <view class="picker-val text-green mono">{{lineLabels[lineIdx]}} ▾</view>
+        </view>
+      </picker>
+    </view>
+
+    <view class="grid-3 mb-16">
+      <view class="input-box">
+        <text class="label">{{oddsMode === 'hk' ? '港盘水位' : '欧赔 SP'}}</text>
+        <input type="digit" value="{{rawOdds}}" data-field="rawOdds" bindinput="onKellyInput" class="num-input text-amber mono" />
+      </view>
+      <view class="input-box">
+        <text class="label">当前本金(元)</text>
+        <input type="digit" value="{{currBankroll}}" data-field="currBankroll" bindinput="onKellyInput" class="num-input mono" />
+      </view>
+      <view class="input-box">
+        <text class="label">凯利折扣</text>
+        <picker mode="selector" range="{{fracLabels}}" value="{{fracIdx}}" bindchange="onFracChange">
+          <view class="picker-val mono">{{fracLabels[fracIdx]}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view wx:if="{{kelly.riskMsg}}" class="risk-box risk-{{kelly.riskLevel}} mb-16">
+      {{kelly.riskMsg}}
+    </view>
+
+    <view class="grid-2 mb-16">
+      <view class="sub-card">
+        <text class="label">无水公平水位 / SP</text>
+        <view class="mid-num mono">{{kelly.fairText}}</view>
+        <text class="label">EV: <text class="{{kelly.ev > 0 ? 'text-green' : 'text-rose'}} mono">{{kelly.evText}}</text></text>
+      </view>
+      <view class="sub-card stake-card">
+        <text class="label text-green">建议仓位 ({{kelly.pctText}})</text>
+        <view class="big-num text-green mono">¥ {{kelly.stake}}</view>
+        <text class="label">全赢净利 ¥{{kelly.estProfit}}</text>
+      </view>
+    </view>
+
+    <view class="grid-5 center">
+      <view class="state-pill"><text class="label">全赢</text><view class="text-green mono">{{kelly.fwText}}</view></view>
+      <view class="state-pill"><text class="label">赢半</text><view class="text-green mono">{{kelly.hwText}}</view></view>
+      <view class="state-pill"><text class="label">走水</text><view class="mono">{{kelly.pushText}}</view></view>
+      <view class="state-pill"><text class="label">输半</text><view class="text-rose mono">{{kelly.hlText}}</view></view>
+      <view class="state-pill"><text class="label">全输</text><view class="text-rose mono">{{kelly.flText}}</view></view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="flex-between mb-16">
+      <text class="section-title">比分概率热力图 (主行 × 客列)</text>
+      <view class="btn-chip btn-accent" bindtap="runSim">▶ 模拟 1000 场</view>
+    </view>
+
+    <view wx:if="{{simText}}" class="sub-card mb-16 mono" style="font-size: 23rpx; color: #86efac;">
+      {{simText}}
+    </view>
+
+    <view class="heatmap">
+      <view class="hm-row">
+        <view class="hm-cell hm-head">主\客</view>
+        <view class="hm-cell hm-head text-sky" wx:for="{{[0,1,2,3,4]}}" wx:key="*this">{{item}}</view>
+      </view>
+      <view class="hm-row" wx:for="{{res.heatmap}}" wx:for-index="h" wx:key="h">
+        <view class="hm-cell hm-head text-green">{{h}}</view>
+        <view class="hm-cell mono" wx:for="{{item}}" wx:for-item="cell" wx:key="index"
+              style="background: {{cell.bg}}; color: {{cell.color}};">
+          {{cell.text}}
+        </view>
+      </view>
+    </view>
+
+    <view class="label mt-16 mb-10">最可能波胆 Top 6</view>
+    <view class="grid-3">
+      <view class="sub-card center" wx:for="{{res.topScores}}" wx:key="score">
+        <view class="bold mono">{{item.score}}</view>
+        <view class="text-green mono" style="font-size: 22rpx;">{{item.probText}}</view>
+        <view class="text-muted mono" style="font-size: 20rpx;">SP {{item.spText}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{modalType}}" class="modal-mask" catchtap="closeModal">
+    <view class="modal-body card" catchtap="noop">
+      <view class="flex-between mb-16">
+        <text class="section-title">
+          {{modalType === 'league' ? '手工录入 / 编辑联赛' : (modalType === 'team' ? '手工录入 / 编辑球队' : '粘贴赛季真实 xG 表格')}}
+        </text>
+        <text class="text-muted" style="padding: 8rpx 16rpx;" bindtap="closeModal">✕</text>
+      </view>
+
+      <block wx:if="{{modalType === 'league'}}">
+        <view class="input-box mb-16">
+          <text class="label">联赛名称 (如 中超 / 英冠 / 日职)</text>
+          <input value="{{fLeagueName}}" data-field="fLeagueName" bindinput="onFormInput" placeholder="输入联赛名称" class="num-input" />
+        </view>
+        <view class="grid-2 mb-16">
+          <view class="input-box">
+            <text class="label">单侧场均进球基准</text>
+            <input type="digit" value="{{fLeagueAvg}}" data-field="fLeagueAvg" bindinput="onFormInput" class="num-input mono" />
+          </view>
+          <view class="input-box">
+            <text class="label">Dixon-Coles ρ 系数</text>
+            <input type="text" value="{{fLeagueRho}}" data-field="fLeagueRho" bindinput="onFormInput" class="num-input mono" />
+          </view>
+        </view>
+        <button class="btn-primary" bindtap="saveManualLeague">保存联赛到本地库</button>
+      </block>
+
+      <block wx:if="{{modalType === 'team'}}">
+        <view class="grid-2 mb-16">
+          <view class="input-box">
+            <text class="label">球队名称</text>
+            <input value="{{fTeamName}}" data-field="fTeamName" bindinput="onFormInput" placeholder="输入队名" class="num-input" />
+          </view>
+          <picker mode="selector" range="{{pureLeagueNames}}" value="{{fTeamLeagueIdx}}" bindchange="onFormLeaguePick">
+            <view class="input-box">
+              <text class="label">所属联赛</text>
+              <view class="picker-val">{{pureLeagueNames[fTeamLeagueIdx]}} ▾</view>
+            </view>
+          </picker>
+        </view>
+        <view class="grid-2 mb-16">
+          <view class="input-box">
+            <text class="label">主场场均 xG</text>
+            <input type="digit" value="{{fHxg}}" data-field="fHxg" bindinput="onFormInput" class="num-input mono" />
+          </view>
+          <view class="input-box">
+            <text class="label">主场场均 xGA</text>
+            <input type="digit" value="{{fHxga}}" data-field="fHxga" bindinput="onFormInput" class="num-input mono" />
+          </view>
+        </view>
+        <view class="grid-2 mb-16">
+          <view class="input-box">
+            <text class="label">客场场均 xG</text>
+            <input type="digit" value="{{fAxg}}" data-field="fAxg" bindinput="onFormInput" class="num-input mono" />
+          </view>
+          <view class="input-box">
+            <text class="label">客场场均 xGA</text>
+            <input type="digit" value="{{fAxga}}" data-field="fAxga" bindinput="onFormInput" class="num-input mono" />
+          </view>
+        </view>
+        <button class="btn-primary" bindtap="saveManualTeam">保存球队到本地库</button>
+      </block>
+
+      <block wx:if="{{modalType === 'csv'}}">
+        <view class="grid-2 mb-16">
+          <view class="input-box">
+            <text class="label">默认联赛</text>
+            <input value="{{fCsvLeague}}" data-field="fCsvLeague" bindinput="onFormInput" class="num-input" />
+          </view>
+          <view class="input-box">
+            <text class="label">赛季标签</text>
+            <input value="{{fCsvSeason}}" data-field="fCsvSeason" bindinput="onFormInput" class="num-input" />
+          </view>
+        </view>
+        <textarea value="{{fCsvText}}" data-field="fCsvText" bindinput="onFormInput"
+                  placeholder="粘贴 CSV/TSV，例如：\nTeam,MP,xG,xGA\nLiverpool,38,83.5,35.4"
+                  class="csv-area mono mb-16" maxlength="-1" />
+        <button class="btn-primary" bindtap="confirmCsvImport">解析并导入赛季 xG</button>
+      </block>
+    </view>
+  </view>
+</view>
